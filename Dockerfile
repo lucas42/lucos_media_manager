@@ -6,7 +6,7 @@ RUN mvn clean package -Dmaven.test.skip=true
 
 
 
-FROM alpine:3.24
+FROM alpine:3.25
 ARG VERSION
 ENV VERSION=$VERSION
 WORKDIR /web/lucos/lucos_media_manager
