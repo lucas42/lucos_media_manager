@@ -79,9 +79,9 @@ class CustomGson {
 		return gsonBuilder.create();
 	}
 	private static String firstImage(JsonElement tagValues) {
-		if (tagValues == null || !tagValues.isJsonArray()) return null;
+		if (tagValues == null) return null;
 		for (JsonElement value : tagValues.getAsJsonArray()) {
-			if (value.isJsonObject() && value.getAsJsonObject().has("image")) {
+			if (value.getAsJsonObject().has("image")) {
 				return value.getAsJsonObject().get("image").getAsString();
 			}
 		}
