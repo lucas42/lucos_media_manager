@@ -36,6 +36,11 @@ class CustomGson {
 								}
 							}
 						}
+						// Without an img tag of its own, a track shows its album's image, or else its first artist's
+						for (String predicate : new String[] {"album", "artist"}) {
+							String image = firstImage(tagsElement.getAsJsonObject().get(predicate));
+							if (image != null) metadata.putIfAbsent("img", image);
+						}
 					}
 
 					if (obj.has("id")) {
@@ -72,6 +77,15 @@ class CustomGson {
 		gsonBuilder.registerTypeAdapter(Device.class, deviceSerializer);
 
 		return gsonBuilder.create();
+	}
+	private static String firstImage(JsonElement tagValues) {
+		if (tagValues == null || !tagValues.isJsonArray()) return null;
+		for (JsonElement value : tagValues.getAsJsonArray()) {
+			if (value.isJsonObject() && value.getAsJsonObject().has("image")) {
+				return value.getAsJsonObject().get("image").getAsString();
+			}
+		}
+		return null;
 	}
 	public static Gson get(Status status) {
 		return get(status, status.getMediaApi());
