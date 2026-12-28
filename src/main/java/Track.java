@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import com.google.gson.*;
 
 class Track {
+	private static final String DEFAULT_IMAGE = "https://images.l42.eu/images/8997ebfc4f8a2ea49a137e195504f409a844526520eb9fb35640de7c47e0cbe1";
 	private transient MediaApi mediaApi;
 	private String url;
 	private Map<String, String> metadata;
@@ -29,18 +30,8 @@ class Track {
 
 	public void update(String url, Map<String, String> metadata) {
 		this.url = url;
-		if (metadata.get("img") == null) {
-			if (metadata.get("mbid_artist") != null)
-				metadata.put("img", "https://staticmedia.l42.eu/artists/" + metadata.get("mbid_artist") + ".jpg");
-			else
-				metadata.put("img", "https://staticmedia.l42.eu/music-pic.png");
-		}
-		if (metadata.get("thumb") == null) {
-			if (metadata.get("mbid_artist") != null)
-				metadata.put("thumb", "https://staticmedia.l42.eu/artists/" + metadata.get("mbid_artist") + ".jpg");
-			else
-				metadata.put("thumb", "https://staticmedia.l42.eu/music-pic.png");
-		}
+		if (metadata.get("img") == null)
+			metadata.put("img", DEFAULT_IMAGE);
 		if (metadata.get("title") == null) {
 			if (url == null)
 				metadata.put("title", "No Track");

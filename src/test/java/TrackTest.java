@@ -46,30 +46,43 @@ class TrackTest {
 		assertEquals("https://media-metadata.l42.eu/tracks/42", standardTrack.getMetadata("editurl"));
 	}
 
-	@Test
-	void img() {
-		final Track noMetadataTrack = new Track(mock(MediaApi.class), "https://example.com/track");
-		assertEquals("https://staticmedia.l42.eu/music-pic.png", noMetadataTrack.getMetadata("img"));
-		final Track musicbrainzArtistTrack = new Track(mock(MediaApi.class), "https://example.com/track",
-				new HashMap<String, String>(Map.of("mbid_artist", "db92a151-1ac2-438b-bc43-b82e149ddd50")));
-		assertEquals("https://staticmedia.l42.eu/artists/db92a151-1ac2-438b-bc43-b82e149ddd50.jpg",
-				musicbrainzArtistTrack.getMetadata("img"));
-		final Track trackWithCustomImg = new Track(mock(MediaApi.class), "https://example.com/track",
-				new HashMap<String, String>(Map.of("img", "https://example.com/pic.png")));
-		assertEquals("https://example.com/pic.png", trackWithCustomImg.getMetadata("img"));
+	private static final String DEFAULT_IMAGE = "https://images.l42.eu/images/8997ebfc4f8a2ea49a137e195504f409a844526520eb9fb35640de7c47e0cbe1";
+
+	private static Track trackFromApi(String tags) {
+		return CustomGson.get(mock(MediaApi.class))
+				.fromJson("{\"url\": \"https://example.com/track\", \"tags\": " + tags + "}", Track.class);
 	}
 
 	@Test
-	void thumb() {
-		final Track noMetadataTrack = new Track(mock(MediaApi.class), "https://example.com/track");
-		assertEquals("https://staticmedia.l42.eu/music-pic.png", noMetadataTrack.getMetadata("thumb"));
-		final Track musicbrainzArtistTrack = new Track(mock(MediaApi.class), "https://example.com/track",
-				new HashMap<String, String>(Map.of("mbid_artist", "db92a151-1ac2-438b-bc43-b82e149ddd50")));
-		assertEquals("https://staticmedia.l42.eu/artists/db92a151-1ac2-438b-bc43-b82e149ddd50.jpg",
-				musicbrainzArtistTrack.getMetadata("thumb"));
-		final Track trackWithCustomThumb = new Track(mock(MediaApi.class), "https://example.com/track",
-				new HashMap<String, String>(Map.of("thumb", "https://example.com/thumb.png")));
-		assertEquals("https://example.com/thumb.png", trackWithCustomThumb.getMetadata("thumb"));
+	void imgFromTrackTag() {
+		final Track track = trackFromApi("""
+				{"img": [{"name": "https://example.com/track.png"}],
+				"album": [{"name": "Album", "image": "https://example.com/album.png"}],
+				"artist": [{"name": "Artist", "image": "https://example.com/artist.png"}]}""");
+		assertEquals("https://example.com/track.png", track.getMetadata("img"));
+	}
+
+	@Test
+	void imgFromAlbum() {
+		final Track track = trackFromApi("""
+				{"album": [{"name": "Album", "image": "https://example.com/album.png"}],
+				"artist": [{"name": "Artist", "image": "https://example.com/artist.png"}]}""");
+		assertEquals("https://example.com/album.png", track.getMetadata("img"));
+	}
+
+	@Test
+	void imgFromFirstArtistWithAnImage() {
+		final Track track = trackFromApi("""
+				{"album": [{"name": "Album"}],
+				"artist": [{"name": "No Image"}, {"name": "Second", "image": "https://example.com/second.png"},
+				{"name": "Third", "image": "https://example.com/third.png"}]}""");
+		assertEquals("https://example.com/second.png", track.getMetadata("img"));
+	}
+
+	@Test
+	void imgDefault() {
+		assertEquals(DEFAULT_IMAGE, trackFromApi("{\"mbid_artist\": [{\"name\": \"db92a151\"}]}").getMetadata("img"));
+		assertEquals(DEFAULT_IMAGE, new Track(mock(MediaApi.class), "https://example.com/track").getMetadata("img"));
 	}
 
 	@Test
