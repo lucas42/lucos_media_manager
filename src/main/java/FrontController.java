@@ -9,9 +9,13 @@ class FrontController extends Controller {
 	}
 
 	protected void processRequest() throws IOException {
-		request.readFromSocket();
-		Controller controller = chooseController();
-		controller.run();
+		try {
+			request.readFromSocket();
+			Controller controller = chooseController();
+			controller.run();
+		} finally {
+			request.release();
+		}
 	}
 
 	// Based on the request, decide which controller to use
