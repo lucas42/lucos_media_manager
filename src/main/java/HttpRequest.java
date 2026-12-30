@@ -1,7 +1,7 @@
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.DataOutputStream;
-import java.io.DataInputStream;
+import java.io.FilterInputStream;
 import java.io.InputStream;
 import java.io.OutputStreamWriter;
 import java.io.BufferedReader;
@@ -29,6 +29,10 @@ class HttpRequest {
 	private String authorizationHeader;
 	private String userAgentHeader;
 	private int responseCode;
+	// Limits which apply to everyone, as the request is read before any authentication
+	final static int MAX_BODY_BYTES = 1024 * 1024;
+	final static int MAX_REQUEST_BYTES = MAX_BODY_BYTES + 64 * 1024; // Including request line and headers
+	final static int READ_TIMEOUT_MS = 30 * 1000;
 	static private Collection<String> validApiKeys = new HashSet<String>();
 
 	// Constructor
@@ -43,7 +47,8 @@ class HttpRequest {
 	public void readFromSocket() throws IOException {
 
 		// Get a reference to the socket's input and output streams.
-		InputStream is = new DataInputStream(socket.getInputStream());
+		socket.setSoTimeout(READ_TIMEOUT_MS);
+		InputStream is = new LimitedInputStream(socket.getInputStream(), MAX_REQUEST_BYTES);
 		os = new DataOutputStream(socket.getOutputStream());
 		osw = new OutputStreamWriter(os, "UTF8");
 		br = new BufferedReader(new InputStreamReader(is, "UTF8"));
@@ -98,15 +103,19 @@ class HttpRequest {
 
 		data = "";
 		if (headers.containsKey("content-length")) {
+			int length;
 			try {
-				int length = Integer.parseInt(headers.get("content-length"));
-				char[] cbuf = new char[length];
-				br.read(cbuf, 0, length);
-				data = new String(cbuf);
-			} catch (Exception e) {
-				System.err.println("WARNING: Can't get HTTP data from request:");
-				e.printStackTrace(System.err);
+				length = Integer.parseInt(headers.get("content-length"));
+			} catch (NumberFormatException e) {
+				length = -1;
 			}
+			if (length < 0 || length > MAX_BODY_BYTES) {
+				sendHeaders(413, "Content Too Large");
+				throw new IOException("Refusing request with Content-Length " + headers.get("content-length"));
+			}
+			char[] cbuf = new char[length];
+			br.read(cbuf, 0, length);
+			data = new String(cbuf);
 		}
 		authorizationHeader = headers.get("authorization");
 		userAgentHeader = headers.get("user-agent");
@@ -136,6 +145,20 @@ class HttpRequest {
 		osw.close();
 		br.close();
 		socket.close();
+	}
+
+	// Releases the connection, however far the request got.  Safe to call after close().
+	public void release() {
+		try {
+			if (osw != null) osw.flush();
+		} catch (IOException e) {
+			// Already closed, or the client has gone away
+		}
+		try {
+			socket.close();
+		} catch (IOException e) {
+			System.err.println("WARNING: Can't close socket: " + e.getMessage());
+		}
 	}
 
 	public String getParam(String key) {
@@ -252,5 +275,34 @@ class HttpRequest {
 	static public void setClientKeys(String rawClientKeys) {
 		validApiKeys = Arrays.asList(rawClientKeys.split(";")).stream().map(client -> client.replaceFirst("^.*=", ""))
 				.collect(Collectors.toList());
+	}
+}
+
+// Fails once more than the given number of bytes have been read
+class LimitedInputStream extends FilterInputStream {
+	private int remaining;
+
+	LimitedInputStream(InputStream in, int limit) {
+		super(in);
+		remaining = limit;
+	}
+
+	@Override
+	public int read() throws IOException {
+		int result = super.read();
+		if (result > -1) count(1);
+		return result;
+	}
+
+	@Override
+	public int read(byte[] buffer, int offset, int length) throws IOException {
+		int result = super.read(buffer, offset, length);
+		if (result > 0) count(result);
+		return result;
+	}
+
+	private void count(int bytes) throws IOException {
+		remaining -= bytes;
+		if (remaining < 0) throw new IOException("Request too large");
 	}
 }

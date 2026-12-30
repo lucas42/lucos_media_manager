@@ -10,6 +10,7 @@ class InfoControllerTest {
 		Status status = new Status(playlist, new DeviceList(null), mock(CollectionList.class), mock(MediaApi.class),
 				mock(FileSystemSync.class));
 		HttpRequest request = mock(HttpRequest.class);
+		when(request.getMethod()).thenReturn(Method.GET);
 		when(request.getPath()).thenReturn("/_info");
 		Controller controller = new FrontController(status, request);
 		controller.run();
@@ -26,6 +27,7 @@ class InfoControllerTest {
 		Status status = new Status(playlist, new DeviceList(null), mock(CollectionList.class), mock(MediaApi.class),
 				mock(FileSystemSync.class));
 		HttpRequest request = mock(HttpRequest.class);
+		when(request.getMethod()).thenReturn(Method.GET);
 		when(request.getPath()).thenReturn("/_info");
 		Controller controller = new FrontController(status, request);
 		controller.run();
@@ -42,6 +44,7 @@ class InfoControllerTest {
 		Status status = new Status(playlist, new DeviceList(null), mock(CollectionList.class), mock(MediaApi.class),
 				mock(FileSystemSync.class));
 		HttpRequest request = mock(HttpRequest.class);
+		when(request.getMethod()).thenReturn(Method.GET);
 		when(request.getPath()).thenReturn("/_info");
 		Controller controller = new FrontController(status, request);
 		controller.run();
