@@ -9,8 +9,9 @@ class RobotsController extends Controller {
 	}
 	protected void processRequest() throws IOException {
 		// Only reads are accepted: a successful POST would count as a change of state
-		if (request.getMethod() == Method.POST || request.getMethod() == Method.PUT || request.getMethod() == Method.DELETE) {
-			request.notAllowed(List.of(Method.GET, Method.HEAD));
+		List<Method> supportedMethods = List.of(Method.GET, Method.HEAD);
+		if (!supportedMethods.contains(request.getMethod())) {
+			request.notAllowed(supportedMethods);
 			return;
 		}
 		request.sendHeaders(200, "OK", "text/plain");

@@ -7,6 +7,7 @@ class RobotsControllerTest {
 	void disallowAll() throws Exception {
 		Status status = new Status(null, new DeviceList(null), mock(CollectionList.class), mock(MediaApi.class), mock(FileSystemSync.class));
 		HttpRequest request = mock(HttpRequest.class);
+		when(request.getMethod()).thenReturn(Method.GET);
 		when(request.getPath()).thenReturn("/robots.txt");
 		Controller controller = new FrontController(status, request);
 		controller.run();

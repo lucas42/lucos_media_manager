@@ -54,12 +54,14 @@ class FrontControllerTest {
 	@Test
 	void postingToPublicPagesDoesNotChangeState() throws IOException {
 		for (String path : new String[] {"/_info", "/robots.txt"}) {
-			output.reset();
-			Status status = mock(Status.class);
-			new FrontController(status, new HttpRequest(socketSending("POST " + path + " HTTP/1.1\r\n\r\n"))).run();
-			assertEquals("HTTP/1.1 405 Method Not Allowed", output.toString().split("\r\n")[0]);
-			verify(status, never()).syncToFileSystem();
-			verify(status, never()).notifyChange();
+			for (String method : new String[] {"POST", "PUT", "DELETE", "PATCH"}) {
+				output.reset();
+				Status status = mock(Status.class);
+				new FrontController(status, new HttpRequest(socketSending(method + " " + path + " HTTP/1.1\r\n\r\n"))).run();
+				assertEquals("HTTP/1.1 405 Method Not Allowed", output.toString().split("\r\n")[0]);
+				verify(status, never()).syncToFileSystem();
+				verify(status, never()).notifyChange();
+			}
 		}
 	}
 }
