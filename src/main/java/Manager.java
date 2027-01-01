@@ -16,6 +16,16 @@ public final class Manager {
 			System.err.println("FATAL: No STATE_DIR environment variable specified");
 			System.exit(1);
 		}
+		String loganneEndpoint = System.getenv("LOGANNE_ENDPOINT");
+		if (loganneEndpoint == null || loganneEndpoint.isBlank()) {
+			System.err.println("FATAL: No LOGANNE_ENDPOINT environment variable specified");
+			System.exit(1);
+		}
+		String loganneKey = System.getenv("KEY_LUCOS_LOGANNE");
+		if (loganneKey == null || loganneKey.isBlank()) {
+			System.err.println("FATAL: No KEY_LUCOS_LOGANNE environment variable specified");
+			System.exit(1);
+		}
 
 		// Set the port number.
 		int port;
@@ -29,7 +39,7 @@ public final class Manager {
 
 		HttpRequest.setClientKeys(System.getenv("CLIENT_KEYS"));
 
-		Loganne loganne = new Loganne("lucos_media_manager", System.getenv("LOGANNE_ENDPOINT"));
+		Loganne loganne = new Loganne("lucos_media_manager", loganneEndpoint, loganneKey);
 		MediaApi mediaApi = new MediaApi();
 
 		FileSystemSync fsSync = new FileSystemSync(System.getenv("STATE_DIR"));

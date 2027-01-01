@@ -5,12 +5,20 @@ import com.google.gson.Gson;
 
 class Loganne {
 	private String source;
-	private URL url;
+	private URL endpointUrl;
+	private String key;
 	static Gson gson = new Gson();
+	private static final int TIMEOUT_MS = 5000;
 
-	public Loganne(String sourceService, String endpoint) throws MalformedURLException {
+	public Loganne(String sourceService, String endpoint, String loganneKey) throws MalformedURLException {
 		source = sourceService;
-		url = URI.create(endpoint).toURL();
+		endpointUrl = URI.create(endpoint.strip()).toURL();
+		// Surrounding whitespace isn't valid in a header. Anything else which isn't would
+		// be quoted, key and all, in the error from setting the header, so refuse it here.
+		key = loganneKey.strip();
+		if (!key.matches("[\\x21-\\x7e]+")) {
+			throw new IllegalArgumentException("KEY_LUCOS_LOGANNE has characters which can't be sent in a header");
+		}
 	}
 
 	/**
@@ -29,7 +37,7 @@ class Loganne {
 				try {
 					rawPost(type, humanReadable, level, extraFields);
 				} catch (Exception e) {
-					System.err.println("Can't post to Loganne");
+					System.err.println("Can't post " + type + " event to Loganne");
 					e.printStackTrace();
 				}
 			}
@@ -47,30 +55,25 @@ class Loganne {
 		if (extraFields != null) {
 			postData.putAll(extraFields);
 		}
-		HttpURLConnection con = (HttpURLConnection) url.openConnection();
+		HttpURLConnection con = (HttpURLConnection) endpointUrl.openConnection();
 		con.setRequestMethod("POST");
 		con.setRequestProperty("Content-Type", "application/json");
+		con.setRequestProperty("User-Agent", source);
+		con.setRequestProperty("Authorization", "Bearer " + key);
+		// A redirect isn't followed, so the key only goes to the configured endpoint
+		con.setInstanceFollowRedirects(false);
+		con.setConnectTimeout(TIMEOUT_MS);
+		con.setReadTimeout(TIMEOUT_MS);
 		con.setDoOutput(true);
 
-		OutputStreamWriter osw = new OutputStreamWriter(con.getOutputStream(), "UTF8");
-		osw.write(gson.toJson(postData));
-		osw.close();
-		con.disconnect();
+		try (OutputStreamWriter osw = new OutputStreamWriter(con.getOutputStream(), "UTF8")) {
+			osw.write(gson.toJson(postData));
+		}
 
-		try {
-			// Don't care about the contents of the response, just that it returns a 2xx
-			// status code
-			// getInputStream throws an exception for error status codes
-			con.getInputStream();
-		} catch (IOException e) {
-			InputStream error = con.getErrorStream();
-			if (error == null)
-				throw e;
-			String err = "";
-			for (int nextByte = 0; nextByte > -1; nextByte = error.read()) {
-				err += (char) nextByte;
-			}
-			throw new IOException(con.getResponseMessage() + ": " + err);
+		int status = con.getResponseCode();
+		con.disconnect();
+		if (status < 200 || status > 299) {
+			throw new IOException("Loganne rejected " + type + " event with status " + status);
 		}
 	}
 }
