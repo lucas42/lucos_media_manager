@@ -18,6 +18,7 @@ services:
       - CLIENT_KEYS
       - STATE_DIR=/web/state
       - LOGANNE_ENDPOINT
+      - KEY_LUCOS_LOGANNE
       - PORT
     volumes:
       - stateFile:/web/state
